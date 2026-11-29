@@ -239,6 +239,18 @@ lemma ModuliPoint.exists_finite_analyticFamily_isLevelIso (D : PEL E) (ν : ℕ)
   rw [h_pt]
   simpa [a', isLevelIso_iff, mul_assoc]
 
+omit [NeZero ν] in
+/-- If `p.1` lies in the domain of the analytic family `f` and the fibre coordinate `k` is analytic
+at `p`, then the uniformisation of the family read at the coordinate `k` is holomorphic at `p`. -/
+lemma UniversalFamily.holomorphicAt_uniformisation_comp {f : AnalyticFamily D}
+    (p : BallBase D.Index × (Fin ν → BallFibre E D.Index)) (hp : p.1 ∈ f.domain)
+    (k : BallBase D.Index × (Fin ν → BallFibre E D.Index) → BallFibre E D.Index)
+    (hk : ContDiffAt ℂ ⊤ k p) :
+    HolomorphicAt (fun q ↦ atGeneric (U.model (f, q.1)).uniformisation.expMap (k q) ≫
+      (ThetaObject.toFamily (U.obj (f, q.1)).left).left) p :=
+  (U.holomorphic f _ hp _).comp (v₀ := p) (g := fun q ↦ (q.1, k q))
+    (ContDiffAt.analyticAt (by fun_prop))
+
 /-- Let `f` be an analytic family and `P` marked vectors. The map sending a parameter `p` to the
 point `U.datumPoint 𝔪 (f.ballPoint P p)` of the fibre power of the universal family `U` (the member
 of `f` at `p`, with its non-zero `𝔪`-torsion points and the points `P` translated by `p.2`) is a
@@ -251,13 +263,6 @@ lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
     f.isHolomorphicImmersionAt_of_holomorphicAt (U.model ⟨f, ·⟩) hp (U.holomorphic f _ hp)
   have h_an (w : RealVectors E D.Index) : ContDiffAt ℂ ⊤ (fun q ↦ (f.torus q.1).realEquiv w) p :=
     (f.analyticAt _ hp w).contDiffAt.fst''
-  -- The uniformisation of the family at an analytic fibre coordinate `k` is holomorphic.
-  have h_unif (k : BallBase D.Index × (Fin ν → BallFibre E D.Index) → BallFibre E D.Index)
-      (hk : ContDiffAt ℂ ⊤ k p) :
-      HolomorphicAt (fun q ↦ atGeneric (U.model (f, q.1)).uniformisation.expMap (k q) ≫
-        (ThetaObject.toFamily (U.obj (f, q.1)).left).left) p :=
-    (U.holomorphic f _ hp _).comp (v₀ := p) (g := fun q ↦ (q.1, k q))
-      (ContDiffAt.analyticAt (by fun_prop))
   -- Describe the points by the models of the family `f`; holomorphy is tested on the projections
   -- to the factors of the fibre power.
   have h_hol : HolomorphicAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
@@ -271,10 +276,11 @@ lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
     · -- The torsion points and the marked points have analytic fibre coordinates.
       rintro (l | i)
       · -- `using!`: a torsion point is the exponential of its period only after unfolding.
-        simpa using! h_unif
+        simpa using! U.holomorphicAt_uniformisation_comp p hp
           (fun q ↦ (f.torus q.1).realEquiv (toRealVectors (ThetaTori.ratLift f.frame l.val.val)))
             (h_an _)
-      · simpa [π] using h_unif (fun q ↦ q.2 i + (f.torus q.1).realEquiv (P i)) (by fun_prop)
+      · simpa [π] using U.holomorphicAt_uniformisation_comp p hp
+          (fun q ↦ q.2 i + (f.torus q.1).realEquiv (P i)) (by fun_prop)
   refine ⟨h_hol, fun (v, y) hv ↦ ?_⟩
   -- Project to the base to get `v = 0`, then to the `i`-th marked point to get `y i = 0`.
   have h_base_still : IsFirstOrderConst (fun b ↦ (U.obj (f, b)).left) p.1
